@@ -48,8 +48,23 @@ class Units(unittest.TestCase):
         self.assertIsNone(agentlint.bash_prefix("WebFetch"))
 
     def test_placeholders_are_not_secrets(self):
-        for v in ["${GITHUB_TOKEN}", "$TOKEN", "${input:token}", "<your token>", "changeme", ""]:
+        for v in ["${GITHUB_TOKEN}", "$TOKEN", "${input:token}", "${env:API_TOKEN}", "${env:GITHUB_TOKEN}",
+                  "<your token>", "changeme", ""]:
             self.assertIsNone(agentlint.looks_secret("GITHUB_TOKEN", v), v)
+
+    def test_vscode_env_placeholder_in_header(self):
+        out = []
+        agentlint.check_mcp("x", {"servers": {"s": {"url": "https://api.example.com/mcp",
+                                                    "headers": {"Authorization": "Bearer ${env:API_TOKEN}"},
+                                                    "env": {"API_TOKEN": "${env:API_TOKEN}"}}}}, "", out)
+        self.assertEqual([f.rule for f in out if f.rule == "MCP001"], [])
+
+    def test_pro_line_only_with_findings(self):
+        if not agentlint.GUIDE_URL:
+            self.skipTest("guide URL disabled")
+        self.assertNotIn("ref=cli-pro", agentlint.render([], []))
+        f = agentlint.Finding("X", "high", "p", "w", "m", "f")
+        self.assertIn("pro/?ref=cli-pro", agentlint.render([f], []))
 
     def test_bypass_star(self):
         out = []

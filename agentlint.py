@@ -21,9 +21,10 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-VERSION = "0.1.0"
-# Companion guide, printed once below the report (German page when the locale is German).
-# AGENTLINT_GUIDE_URL overrides it; set it empty to hide the line.
+VERSION = "0.1.1"
+# Companion guide, printed once below the report (German page when the locale is German), and when there are
+# findings a pointer to the Pro report waitlist (same site, /pro/). AGENTLINT_GUIDE_URL overrides the base URL;
+# set it empty to hide both lines.
 
 
 def _default_guide_url():
@@ -112,7 +113,7 @@ SECRET_PATTERNS = [
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "private key"),
 ]
 SECRET_NAME = re.compile(r"(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|AUTH)", re.I)
-PLACEHOLDER = re.compile(r"^(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\$\{input:[^}]+\}|<.*>|x+|\*+|changeme|your[-_ ].*|)$", re.I)
+PLACEHOLDER = re.compile(r"^(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\$\{[A-Za-z_][\w.]*:[^}]+\}|<.*>|x+|\*+|changeme|your[-_ ].*|)$", re.I)
 
 # Bash prefixes that are effectively "run anything" or reach outside the sandbox.
 ANY_CODE = {"bash", "sh", "zsh", "fish", "python", "python3", "node", "deno", "bun", "ruby", "perl", "php",
@@ -362,6 +363,8 @@ def render(findings: list[Finding], files: list[Path]) -> str:
         lines.append("No agent or MCP config found. Pass a path, e.g. agentlint.py ~/.claude/settings.json")
     if GUIDE_URL:
         lines.append(f"Guide to approval gates for AI agents: {GUIDE_URL}?ref=cli")
+        if findings:
+            lines.append(f"Pro report (fix per finding, tightened baseline, SARIF for CI): {GUIDE_URL}pro/?ref=cli-pro")
     return "\n".join(lines)
 
 

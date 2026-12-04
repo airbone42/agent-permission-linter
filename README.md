@@ -58,8 +58,10 @@ The rules are heuristics. A finding is a question to answer ("do I need this?"),
 The report ends with a link to my guide on approval gates for AI agents
 ([tobiaszander.de/agent-gates](https://tobiaszander.de/agent-gates/?ref=gh), German:
 [/agent-gates/de/](https://tobiaszander.de/agent-gates/de/?ref=gh), picked automatically with a German locale): how to give agents enough rights to work
-without handing them the keys. Set `AGENTLINT_GUIDE_URL=` (empty) to hide it. Nothing is sent anywhere, the link is
-only printed.
+without handing them the keys. When there are findings, a second line points to the planned Pro report
+([agent-gates/pro](https://tobiaszander.de/agent-gates/pro/?ref=gh-pro): a fix per finding, a tightened baseline config
+for your setup, SARIF output for CI; 29 €, waitlist only for now). Set `AGENTLINT_GUIDE_URL=` (empty) to hide both lines.
+Nothing is sent anywhere, the links are only printed.
 
 ## Development
 
