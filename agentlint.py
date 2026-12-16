@@ -21,7 +21,7 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 # Companion guide, printed once below the report (German page when the locale is German), and when there are
 # findings a pointer to the Pro report waitlist (same site, /pro/). AGENTLINT_GUIDE_URL overrides the base URL;
 # set it empty to hide both lines.
@@ -124,6 +124,13 @@ ANY_CODE = {"bash", "sh", "zsh", "fish", "python", "python3", "node", "deno", "b
             "eval", "exec", "xargs", "env", "npx", "uvx", "pipx", "make", "sudo", "su", "doas"}
 REMOTE = {"ssh", "scp", "rsync", "curl", "wget", "nc", "ncat", "socat", "kubectl", "aws", "gcloud", "az",
           "terraform", "tofu", "docker", "podman", "gh"}
+# read-only subcommands of REMOTE tools: a wildcard on these only reads (gh api and docker run/exec are not listed)
+READ_ONLY = ("gh pr view", "gh pr list", "gh pr diff", "gh pr checks", "gh pr status", "gh issue view", "gh issue list",
+             "gh issue status", "gh run view", "gh run list", "gh repo view", "gh release view", "gh release list",
+             "gh workflow view", "gh workflow list", "gh status", "docker ps", "docker logs", "docker images",
+             "docker inspect", "docker stats", "docker version", "kubectl get", "kubectl describe", "kubectl logs",
+             "kubectl top", "terraform plan", "terraform show", "terraform validate", "terraform fmt",
+             "tofu plan", "tofu show", "tofu validate", "tofu fmt")
 DESTRUCTIVE = {"rm", "dd", "mkfs", "chmod", "chown", "git push", "git reset", "git clean"}
 
 SHELL_SERVERS = re.compile(r"(desktop-commander|mcp-server-commands|server-shell|mcp-shell|shell-server|"
@@ -207,7 +214,7 @@ def check_settings(path: str, data: dict, scope: str, out: list[Finding]) -> Non
                 out.append(Finding("CC003", "high", path, where,
                                    f"'{first}' with arbitrary arguments runs any code; this is Bash(*) in disguise.",
                                    "Allow the concrete script or target, e.g. Bash(python scripts/check.py)."))
-            elif first in REMOTE:
+            elif first in REMOTE and not any(pre == r or pre.startswith(r + " ") for r in READ_ONLY):
                 broad_shell = True
                 out.append(Finding("CC003", "medium", path, where,
                                    f"'{first}' with arbitrary arguments reaches other systems (network, cloud, containers).",
@@ -263,7 +270,7 @@ def check_server(path: str, where: str, name: str, srv: dict, out: list[Finding]
                                "Use ${VAR} expansion or OAuth instead of a pasted token."))
     for i, a in enumerate(args):
         label = looks_secret("", a)
-        if not label and i > 0 and re.search(r"(?i)(token|key|secret|password)", args[i - 1]):
+        if not label and i > 0 and args[i - 1].startswith("-") and re.search(r"(?i)(token|key|secret|password)", args[i - 1]):
             label = looks_secret(args[i - 1].lstrip("-"), a)
         if label:
             out.append(Finding("MCP001", "high", path, f"{w}.args[{i}]",

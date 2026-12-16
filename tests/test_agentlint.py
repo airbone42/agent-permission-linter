@@ -79,6 +79,25 @@ class Units(unittest.TestCase):
                                                     "env": {"API_TOKEN": "${env:API_TOKEN}"}}}}, "", out)
         self.assertEqual([f.rule for f in out if f.rule == "MCP001"], [])
 
+    def test_read_only_subcommands_not_flagged_0_1_3(self):
+        # 0.1.3: read-only gh/docker/kubectl subcommands with a wildcard are fine, writing ones are still reported
+        def cc003(rule):
+            out = []
+            agentlint.check_settings("x", {"permissions": {"allow": [rule]}}, "", out)
+            return [f for f in out if f.rule == "CC003"]
+        for ok in ["Bash(gh pr view *)", "Bash(gh run list:*)", "Bash(docker ps *)", "Bash(kubectl get *)"]:
+            self.assertEqual(cc003(ok), [], ok)
+        for bad in ["Bash(gh api *)", "Bash(gh pr merge:*)", "Bash(docker exec *)", "Bash(gh:*)", "Bash(kubectl delete *)"]:
+            self.assertTrue(cc003(bad), bad)
+
+    def test_package_name_after_secret_like_package_not_a_secret_0_1_3(self):
+        out = []
+        agentlint.check_mcp("x", {"mcpServers": {"s": {"command": "uvx", "args": ["-p", "phantom-secrets@0.7.9", "ashlr-stack-mcp"]}}}, "", out)
+        self.assertEqual([f.rule for f in out if f.rule == "MCP001"], [])
+        out = []
+        agentlint.check_mcp("x", {"mcpServers": {"s": {"command": "srv", "args": ["--token", "abcd1234efgh5678ijkl9012"]}}}, "", out)
+        self.assertEqual([f.rule for f in out if f.rule == "MCP001"], ["MCP001"])
+
     def test_pro_line_only_with_findings(self):
         if not agentlint.GUIDE_URL:
             self.skipTest("guide URL disabled")
